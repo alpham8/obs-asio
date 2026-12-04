@@ -1,0 +1,171 @@
+diff --git a/modules/juce_audio_devices/native/juce_win32_ASIO.cpp b/modules/juce_audio_devices/native/juce_win32_ASIO.cpp
+index 55aba15..e847e0e 100644
+--- a/modules/juce_audio_devices/native/juce_win32_ASIO.cpp
++++ b/modules/juce_audio_devices/native/juce_win32_ASIO.cpp
+@@ -437,12 +437,6 @@ public:
+         currentBlockSizeSamples = bufferSizeSamples = readBufferSizes (bufferSizeSamples);
+ 
+         // (need to get this again in case a sample rate change affected the channel count)
+-        err = asioObject->getChannels (&totalNumInputChans, &totalNumOutputChans);
+-        jassert (err == ASE_OK);
+-
+-        inBuffers.calloc (totalNumInputChans + 8);
+-        outBuffers.calloc (totalNumOutputChans + 8);
+-
+         if (needToReset)
+         {
+             JUCE_ASIO_LOG (" Resetting");
+@@ -461,6 +455,24 @@ public:
+             needToReset = false;
+         }
+ 
++        // A driver whose hardware has gone away (e.g. an unplugged USB interface) can still answer
++        // ASE_OK with garbage channel counts. Allocating or naming that many channels stalls the
++        // message thread, so treat it as "not ready" and let the caller retry later.
++        err = asioObject->getChannels (&totalNumInputChans, &totalNumOutputChans);
++
++        if (err != ASE_OK || ! hasPlausibleChannelCounts (totalNumInputChans, totalNumOutputChans))
++        {
++            JUCE_ASIO_LOG ("driver not ready: " + String (totalNumInputChans) + " in, "
++                           + String (totalNumOutputChans) + " out");
++            totalNumInputChans = 0;
++            totalNumOutputChans = 0;
++            error = "ASIO driver is not ready";
++            return error;
++        }
++
++        inBuffers.calloc (totalNumInputChans + 8);
++        outBuffers.calloc (totalNumOutputChans + 8);
++
+         auto totalBuffers = resetBuffers (inputChannels, outputChannels);
+ 
+         setCallbackFunctions();
+@@ -603,6 +615,7 @@ public:
+     {
+         error.clear();
+         stopTimer();
++        clearPendingReset();
+         stop();
+ 
+         if (asioObject != nullptr && deviceIsOpen)
+@@ -644,6 +657,12 @@ public:
+     {
+         if (callback != nullptr)
+         {
++            if (hasPendingReset)
++            {
++                stopTimer();
++                clearPendingReset();
++            }
++
+             callback->audioDeviceAboutToStart (this);
+ 
+             const ScopedLock sl (callbackLock);
+@@ -698,30 +717,52 @@ public:
+         startTimer (500);
+     }
+ 
++    /** Restarts the driver after a reset request and keeps retrying until the hardware is back.
++
++        The first attempt remembers the running callback and stream configuration, because open()
++        clears the current channel sets and a failed open leaves the sample rate undefined.
++        While retrying, the callback stays stopped; it is restarted only once open() succeeds.
++    */
+     void timerCallback() override
+     {
+-        if (! insideControlPanelModalLoop)
++        if (insideControlPanelModalLoop)
+         {
+-            stopTimer();
+-            JUCE_ASIO_LOG ("restart request!");
++            startTimer (100);
++            return;
++        }
+ 
+-            auto* oldCallback = currentCallback;
+-            close();
+-            needToReset = true;
+-            open (BigInteger (currentChansIn), BigInteger (currentChansOut),
+-                  currentSampleRate, currentBlockSizeSamples);
++        stopTimer();
++        JUCE_ASIO_LOG ("restart request!");
+ 
+-            reloadChannelNames();
++        auto* callback  = hasPendingReset ? pendingResetCallback : currentCallback;
++        auto chansIn    = hasPendingReset ? pendingResetChansIn : currentChansIn;
++        auto chansOut   = hasPendingReset ? pendingResetChansOut : currentChansOut;
++        auto sampleRate = hasPendingReset ? pendingResetSampleRate : currentSampleRate;
++        auto blockSize  = hasPendingReset ? pendingResetBlockSize : currentBlockSizeSamples;
+ 
+-            if (oldCallback != nullptr)
+-                start (oldCallback);
++        close();
++        needToReset = true;
++        auto openError = open (chansIn, chansOut, sampleRate, blockSize);
+ 
+-            sendASIODeviceChangeToListeners (owner);
+-        }
+-        else
++        if (openError.isNotEmpty())
+         {
+-            startTimer (100);
++            JUCE_ASIO_LOG ("restart failed (" + openError + "), retrying");
++            hasPendingReset        = true;
++            pendingResetCallback   = callback;
++            pendingResetChansIn    = chansIn;
++            pendingResetChansOut   = chansOut;
++            pendingResetSampleRate = sampleRate;
++            pendingResetBlockSize  = blockSize;
++            startTimer (resetRetryIntervalMs);
++            return;
+         }
++
++        reloadChannelNames();
++
++        if (callback != nullptr)
++            start (callback);
++
++        sendASIODeviceChangeToListeners (owner);
+     }
+ 
+ private:
+@@ -763,6 +804,29 @@ private:
+     bool shouldUsePreferredSize = false;
+     int xruns = 0;
+ 
++    static constexpr long maxPlausibleChannelCount = 1024;
++    static constexpr int resetRetryIntervalMs = 1000;
++
++    bool hasPendingReset = false;
++    AudioIODeviceCallback* pendingResetCallback = nullptr;
++    BigInteger pendingResetChansIn, pendingResetChansOut;
++    double pendingResetSampleRate = 0;
++    int pendingResetBlockSize = 0;
++
++    /** True when a driver's channel counts describe real hardware rather than uninitialised state. */
++    static bool hasPlausibleChannelCounts (long numInputs, long numOutputs) noexcept
++    {
++        return numInputs >= 0 && numOutputs >= 0
++            && numInputs <= maxPlausibleChannelCount && numOutputs <= maxPlausibleChannelCount;
++    }
++
++    /** Forgets a restart that is still waiting for the hardware, e.g. because the host closed the device. */
++    void clearPendingReset() noexcept
++    {
++        hasPendingReset = false;
++        pendingResetCallback = nullptr;
++    }
++
+     //==============================================================================
+     static String convertASIOString (char* text, int length)
+     {
+@@ -789,7 +853,8 @@ private:
+         long totalInChannels = 0, totalOutChannels = 0;
+ 
+         if (asioObject != nullptr
+-             && asioObject->getChannels (&totalInChannels, &totalOutChannels) == ASE_OK)
++             && asioObject->getChannels (&totalInChannels, &totalOutChannels) == ASE_OK
++             && hasPlausibleChannelCounts (totalInChannels, totalOutChannels))
+         {
+             totalNumInputChans  = totalInChannels;
+             totalNumOutputChans = totalOutChannels;

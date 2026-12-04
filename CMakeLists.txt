@@ -6,10 +6,15 @@ add_library(obs-asio MODULE)
 set(PLUGIN_AUTHOR "Andersama & pkv")
 
 include(FetchContent)
+# Pinned to the open_asio_juce commit the ASIO recovery patch was written against.
 FetchContent_Declare(
   JUCE
   GIT_REPOSITORY https://github.com/Andersama/JUCE
-  GIT_TAG open_asio_juce)
+  GIT_TAG 6a3c83b8ce43acac8a84314a40818e0b6564317a
+  PATCH_COMMAND
+    ${CMAKE_COMMAND}
+    -DPATCH_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cmake/patches/juce-asio-device-recovery.patch -P
+    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ApplyPatchOnce.cmake)
 
 FetchContent_MakeAvailable(JUCE)
 
