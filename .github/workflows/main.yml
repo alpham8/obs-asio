@@ -13,6 +13,7 @@ on:
       - '**.md'
     branches:
       - asio-juce
+  workflow_dispatch:
 
 env:
   PLUGIN_NAME: 'obs-asio'
