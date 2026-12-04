@@ -1,7 +1,7 @@
 #define MyAppName "@CMAKE_PROJECT_NAME@"
 #define MyAppVersion "@CMAKE_PROJECT_VERSION@"
 #define MyAppPublisher "@PLUGIN_AUTHOR@"
-#define MyAppURL "https://github.com/Andersama/obs-asio"
+#define MyAppURL "https://github.com/alpham8/obs-asio"
 
 [Setup]
 ; NOTE: The value of AppId uniquely identifies this application.
