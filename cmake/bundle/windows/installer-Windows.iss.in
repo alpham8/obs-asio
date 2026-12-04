@@ -14,7 +14,13 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-DefaultDirName={code:GetDirName}
+; OBS Studio 33+ loads third-party plugins from per-plugin bundles in ProgramData. The bundle also
+; carries bin\64bit\{#MyAppName}.dll, which is where OBS Studio 28-32 look in the same folder.
+DefaultDirName={commonappdata}\obs-studio\plugins\{#MyAppName}
+DisableDirPage=yes
+; Earlier versions installed into the OBS Studio program folder under the same AppId; without this,
+; an update would reuse that folder instead of the plugin bundle location.
+UsePreviousAppDir=no
 DefaultGroupName={#MyAppName}
 OutputBaseFilename={#MyAppName}-{#MyAppVersion}-Windows-Installer
 Compression=lzma
@@ -24,8 +30,14 @@ DirExistsWarning=no
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
+[InstallDelete]
+; Copies in the legacy Program Files location are flagged as Legacy by OBS 33 and ignored from OBS 34.
+Type: files; Name: "{code:GetObsDir}\obs-plugins\64bit\{#MyAppName}.dll"
+Type: files; Name: "{code:GetObsDir}\obs-plugins\64bit\{#MyAppName}.pdb"
+Type: filesandordirs; Name: "{code:GetObsDir}\data\obs-plugins\{#MyAppName}"
+
 [Files]
-Source: "..\release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\release\{#MyAppName}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\LICENSE"; Flags: dontcopy
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
@@ -48,26 +60,16 @@ begin
   );
 end;
 
-// Validate that obs-studio is installed before installing the plugin
-function PrepareToInstall(var NeedsRestart: Boolean): String;
-begin
-  Result := '';
-
-  if not DirExists(ExpandConstant('{app}\obs-plugins')) then
-  begin
-    Result := 'The selected install directory does not appear to be valid. Please install OBS Studio before installing {#MyAppName} or correct your install path.';
-  end;
-end;
-
 // credit where it's due :
 // following function come from https://github.com/Xaymar/obs-studio_amf-encoder-plugin/blob/master/%23Resources/Installer.in.iss#L45
-function GetDirName(Value: string): string;
+// Returns the OBS Studio installation directory; used to remove plugin files from the legacy location.
+function GetObsDir(Value: string): string;
 var
   InstallPath: string;
 begin
   // initialize default path, which will be returned when the following registry
   // key queries fail due to missing keys or for some different reason
-  Result := '{autopf}\obs-studio';
+  Result := ExpandConstant('{autopf}\obs-studio');
   // query the first registry value; if this succeeds, return the obtained value
   if RegQueryStringValue(HKLM32, 'SOFTWARE\OBS Studio', '', InstallPath) then
     Result := InstallPath

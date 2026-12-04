@@ -588,13 +588,32 @@ else()
     # "lib<YOUR_PLUGIN_NAME>"
     set_target_properties(${target} PROPERTIES PREFIX "")
 
+    # On Windows the package is a plugin bundle meant for %ProgramData%\obs-studio\plugins. OBS 33+
+    # loads <target>/<target>.dll next to <target>/data. OBS 28-32 only know the older
+    # <target>/bin/64bit layout, so the bundle carries a second copy there; OBS 33 loads the root
+    # DLL first and skips that copy.
+    if(OS_WINDOWS)
+      set(_package_plugin_destination "${target}")
+      set(_package_data_destination "${target}/data")
+    else()
+      set(_package_plugin_destination "${OBS_PLUGIN_DESTINATION}")
+      set(_package_data_destination "${OBS_DATA_DESTINATION}/obs-plugins/${target}")
+    endif()
+
     # Set install directories
     install(
       TARGETS ${target}
-      RUNTIME DESTINATION "${OBS_PLUGIN_DESTINATION}" COMPONENT ${target}_Runtime
-      LIBRARY DESTINATION "${OBS_PLUGIN_DESTINATION}"
+      RUNTIME DESTINATION "${_package_plugin_destination}" COMPONENT ${target}_Runtime
+      LIBRARY DESTINATION "${_package_plugin_destination}"
               COMPONENT ${target}_Runtime
               NAMELINK_COMPONENT ${target}_Development)
+
+    if(OS_WINDOWS)
+      install(
+        FILES $<TARGET_FILE:${target}>
+        DESTINATION "${target}/bin/${_ARCH_SUFFIX}bit"
+        COMPONENT ${target}_Runtime)
+    endif()
 
     # Set rundir install directory
     install(
@@ -608,7 +627,7 @@ else()
       install(
         FILES $<TARGET_PDB_FILE:${target}>
         CONFIGURATIONS "RelWithDebInfo" "Debug"
-        DESTINATION ${OBS_PLUGIN_DESTINATION}
+        DESTINATION ${_package_plugin_destination}
         COMPONENT ${target}_Runtime
         OPTIONAL)
 
@@ -622,7 +641,7 @@ else()
     endif()
 
     # Add resources from data directory
-    setup_target_resources(${target} obs-plugins/${target})
+    setup_target_resources(${target} ${_package_data_destination} obs-plugins/${target})
 
     # Set up plugin for testing in available OBS build on Windows
     if(OS_WINDOWS AND DEFINED OBS_BUILD_DIR)
@@ -642,17 +661,20 @@ else()
   endfunction()
 
   # Helper function to add resources from "data" directory
-  function(setup_target_resources target destination)
+  #
+  # package_destination: where the contents of data/ go in the packaged plugin (install prefix
+  # relative). rundir_destination: data subdirectory used for the local OBS rundir copy.
+  function(setup_target_resources target package_destination rundir_destination)
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/data)
       install(
         DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/data/
-        DESTINATION ${OBS_DATA_DESTINATION}/${destination}
+        DESTINATION ${package_destination}
         USE_SOURCE_PERMISSIONS
         COMPONENT obs_plugins)
 
       install(
         DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/data
-        DESTINATION $<CONFIG>/${OBS_DATA_DESTINATION}/${destination}
+        DESTINATION $<CONFIG>/${OBS_DATA_DESTINATION}/${rundir_destination}
         USE_SOURCE_PERMISSIONS
         COMPONENT obs_rundir
         EXCLUDE_FROM_ALL)

@@ -21,7 +21,20 @@ Audio Stream Input/Output (ASIO) is a computer sound card driver protocol for di
 
 ## Installation and Usage ##
 
-[Check the wiki](https://github.com/Andersama/obs-asio/wiki) 
+The Windows package is a plugin bundle for `C:\ProgramData\obs-studio\plugins`, the location OBS Studio 33
+expects. Plugins in the old `C:\Program Files\obs-studio\obs-plugins\64bit` location are marked as *Legacy* by
+OBS Studio 33 and are no longer loaded from OBS Studio 34 on.
+
+* **Installer:** installs to `C:\ProgramData\obs-studio\plugins\obs-asio` and removes old copies from the
+  OBS Studio program folder.
+* **ZIP:** extract it into `C:\ProgramData\obs-studio\plugins`, so that `obs-asio\obs-asio.dll` and
+  `obs-asio\data` exist. Delete an older `obs-asio.dll` from `C:\Program Files\obs-studio\obs-plugins\64bit`.
+* **Portable OBS Studio 33+:** extract the ZIP into the `plugins` folder of the portable installation.
+
+The same bundle works with OBS Studio 28 to 32: it also contains `obs-asio\bin\64bit\obs-asio.dll`, which is
+where these versions look. OBS Studio 33 loads `obs-asio\obs-asio.dll` and skips the second copy.
+
+[Check the wiki](https://github.com/Andersama/obs-asio/wiki) for usage.
 ## How to compile and install the plugin ##
 
 [Check the wiki](https://github.com/Andersama/obs-asio/wiki)
