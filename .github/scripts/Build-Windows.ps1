@@ -93,7 +93,11 @@ function Build {
         Invoke-External cmake --build "build_${script:Target}" @CmakeArgs
     }
     Log-Information "Install ${ProductName}..."
-    Invoke-External cmake --install "build_${script:Target}" --prefix "${ProjectRoot}/release" @CmakeArgs
+    # Only the plugin's own components: JUCE's install rules would add headers and tools to the package.
+    Remove-Item -Path "${ProjectRoot}/release" -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ( $Component in @("${ProductName}_Runtime", 'obs_plugins') ) {
+        Invoke-External cmake --install "build_${script:Target}" --prefix "${ProjectRoot}/release" --component $Component @CmakeArgs
+    }
 
     Pop-Location -Stack BuildTemp
 }
