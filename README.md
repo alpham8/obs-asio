@@ -5,12 +5,31 @@
 
 **Authors** : Andersama (lead) <anderson.john.alexander(a)gmail.com> and pkv <pkv.stream(a)gmail.com>
 
+## Maintenance ##
+
+This fork is maintained by [alpham8](https://github.com/alpham8), as the original repository is no longer
+actively maintained. Many thanks to Andersama and pkv for creating the plugin.
+
+The focus is on stability and on compatibility with current OBS Studio versions, not on new features: the
+plugin already covers everything I need. It is used and tested with a Focusrite Scarlett 4i4 (3rd Gen), whose
+ASIO driver runs in non-exclusive mode, so the interface stays available to other applications while OBS Studio
+captures it.
+
+Changes compared to the original 3.2.1 release:
+
+* The source recovers automatically after an ASIO driver reset, e.g. when the interface is unplugged and
+  plugged in again. Previously it stayed silent, and OBS Studio could freeze.
+* The Windows package follows the plugin location introduced with OBS Studio 33 (see below).
+
+Linux support is planned. ASIO itself is a Windows-only driver standard, so on Linux the plugin will need a
+different audio backend.
+
 ## What is ASIO ? ##
 Audio Stream Input/Output (ASIO) is a computer sound card driver protocol for digital audio specified by Steinberg, providing a low-latency and high fidelity interface between a software application and a computer's sound card. Whereas Microsoft's DirectSound is commonly used as an intermediary signal path for non-professional users, ASIO allows musicians and sound engineers to access external hardware directly. (From [ASIO Wikipedia article](https://en.wikipedia.org/wiki/Audio_Stream_Input/Output) ).
 
 ## This plugin ##
 * We developed a plugin for [OBS Studio](https://obsproject.com/) which is a leading open-source streaming and compositing software.
-* It allows capture of ASIO sound devices, which are often professional or semi-professional grade hardware for studio or home-studio use. * The plugin is designed for Windows and has been tested on windows 10 x64.    
+* It allows capture of ASIO sound devices, which are often professional or semi-professional grade hardware for studio or home-studio use. * The plugin is designed for Windows and has been tested on Windows 10 and 11 x64.    
 * There are several versions, we'll only be releasing the most stable so far. All code will still be available on their corresponding branches.   
   * The JUCE and Bassasio plugin have the most functionalities; they allow multi-device as well as multi-client operation.    
   * The 2 Portaudio plugins have multi-client but not multi-device capability.
