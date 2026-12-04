@@ -31,7 +31,8 @@ function Install-BuildDependencies {
     Get-Content $WingetFile | ForEach-Object {
         $_, $Package, $_, $Path, $_, $Binary = ([regex]::Split($_, " (?=(?:[^']|'[^']*')*$)")) -replace ',', '' -replace "'",''
 
-        (${Env:ProgramFiles(x86)}, $Env:ProgramFiles) | ForEach-Object {
+        # Current winget packages (e.g. Inno Setup 6.4+) install per user into LOCALAPPDATA\Programs.
+        (${Env:ProgramFiles(x86)}, $Env:ProgramFiles, "${Env:LOCALAPPDATA}\Programs") | ForEach-Object {
             $Prefix = $_
             $FullPath = "${Prefix}\${Path}"
             if ( ( Test-Path $FullPath  ) -and ! ( $Paths -contains $FullPath ) ) {
