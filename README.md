@@ -88,7 +88,7 @@ OBS Studio 33 and are no longer loaded from OBS Studio 34 on (see
 The same bundle works with OBS Studio 28 to 32: it also contains `obs-asio\bin\64bit\obs-asio.dll`, which is
 where these versions look. OBS Studio 33 loads `obs-asio\obs-asio.dll` and skips the second copy.
 
-[Check the wiki](https://github.com/Andersama/obs-asio/wiki) for usage.
+[Check the wiki](https://github.com/alpham8/obs-asio/wiki) for usage.
 ## How to compile and install the plugin ##
 
-[Check the wiki](https://github.com/Andersama/obs-asio/wiki)
+[Check the wiki](https://github.com/alpham8/obs-asio/wiki)
