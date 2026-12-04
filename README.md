@@ -7,22 +7,56 @@
 
 ## Maintenance ##
 
-This fork is maintained by [alpham8](https://github.com/alpham8), as the original repository is no longer
-actively maintained. Many thanks to Andersama and pkv for creating the plugin.
+This fork is maintained by [alpham8](https://github.com/alpham8), as the
+[original repository](https://github.com/Andersama/obs-asio) is no longer actively maintained. Many thanks to
+Andersama and pkv for creating the plugin.
 
 The focus is on stability and on compatibility with current OBS Studio versions, not on new features: the
 plugin already covers everything I need. It is used and tested with a Focusrite Scarlett 4i4 (3rd Gen), whose
 ASIO driver runs in non-exclusive mode, so the interface stays available to other applications while OBS Studio
 captures it.
 
+**OBS Studio 33.1 and later ship native ASIO support:** an ASIO source with channel selection and an ASIO
+output for monitoring, written by pkv ([obs-studio PR #12733](https://github.com/obsproject/obs-studio/pull/12733)).
+It became possible after Steinberg made the
+[ASIO SDK available under the GPLv3](https://www.steinberg.net/developers/asiosdk-open/) in October 2025. If you
+use OBS Studio 33.1 or newer, try the built-in source first. This plugin remains available for OBS Studio 28 to
+33.0 and for existing setups.
+
 Changes compared to the original 3.2.1 release:
 
 * The source recovers automatically after an ASIO driver reset, e.g. when the interface is unplugged and
-  plugged in again. Previously it stayed silent, and OBS Studio could freeze.
-* The Windows package follows the plugin location introduced with OBS Studio 33 (see below).
+  plugged in again. Previously it stayed silent
+  ([#172](https://github.com/Andersama/obs-asio/issues/172)), and OBS Studio could freeze
+  ([#169](https://github.com/Andersama/obs-asio/issues/169)).
+* The Windows package follows the
+  [plugin location introduced with OBS Studio 33](https://obsproject.com/kb/legacy-plugin-locations)
+  (see below).
 
 Linux support is planned. ASIO itself is a Windows-only driver standard, so on Linux the plugin will need a
 different audio backend.
+
+### Credits ###
+
+This fork collects work from the community around the original project. Thank you to:
+
+* Vern Graner ([ACA-Tech](https://github.com/ACA-Tech)) for keeping the source subscribed across transient
+  device stops ([Andersama/obs-asio#173](https://github.com/Andersama/obs-asio/pull/173)).
+* Akira Sawada ([aklaswad](https://github.com/aklaswad)) for updating the GitHub Actions to version 4 in
+  [his fork](https://github.com/aklaswad/obs-asio), which also covers
+  [Andersama/obs-asio#155](https://github.com/Andersama/obs-asio/pull/155).
+* [MichaelW1980](https://github.com/MichaelW1980), whose [fork](https://github.com/MichaelW1980/obs-asio)
+  packages the plugin for both the legacy and the OBS Studio 33 plugin layout and shaped the combined bundle
+  used here.
+
+Also reviewed: [Lucy-Isabelle](https://github.com/Lucy-Isabelle)'s
+[#144](https://github.com/Andersama/obs-asio/pull/144), which is not needed with OBS Studio 32 and 33, and the
+build system updates by [radishsprouts](https://github.com/radishsprouts/obs-asio) and
+[Sefni](https://github.com/Andersama/obs-asio/pull/170), which are planned for a later release.
+
+The plugin is built on [JUCE](https://juce.com/), using
+[Andersama's JUCE fork](https://github.com/Andersama/JUCE/tree/open_asio_juce) with its GPL-compatible
+[openAsio SDK](https://github.com/Andersama/JUCE/tree/open_asio_juce/modules/juce_audio_devices/openasio_sdk).
 
 ## What is ASIO ? ##
 Audio Stream Input/Output (ASIO) is a computer sound card driver protocol for digital audio specified by Steinberg, providing a low-latency and high fidelity interface between a software application and a computer's sound card. Whereas Microsoft's DirectSound is commonly used as an intermediary signal path for non-professional users, ASIO allows musicians and sound engineers to access external hardware directly. (From [ASIO Wikipedia article](https://en.wikipedia.org/wiki/Audio_Stream_Input/Output) ).
@@ -42,7 +76,8 @@ Audio Stream Input/Output (ASIO) is a computer sound card driver protocol for di
 
 The Windows package is a plugin bundle for `C:\ProgramData\obs-studio\plugins`, the location OBS Studio 33
 expects. Plugins in the old `C:\Program Files\obs-studio\obs-plugins\64bit` location are marked as *Legacy* by
-OBS Studio 33 and are no longer loaded from OBS Studio 34 on.
+OBS Studio 33 and are no longer loaded from OBS Studio 34 on (see
+[Legacy Plugin Developer Info](https://obsproject.com/kb/legacy-plugin-developer-info)).
 
 * **Installer:** installs to `C:\ProgramData\obs-studio\plugins\obs-asio` and removes old copies from the
   OBS Studio program folder.
